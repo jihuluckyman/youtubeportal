@@ -1,0 +1,1075 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>자회자회 유튜브 검색 툴</title>
+    <style>
+        :root {
+            --bg-color: #0f0f0f;
+            --card-bg: rgba(31, 31, 31, 0.95);
+            --text-color: #ffffff;
+            --primary-color: #ff0000;
+            --primary-hover: #cc0000;
+            --btn-inactive: #2a2a2a;
+            --btn-inactive-hover: #3f3f3f;
+            --shortcut-bg: #272727;
+            --shortcut-hover: #3e3e3e;
+            --random-btn-bg: #2ba24c;
+            --random-btn-hover: #21833c;
+            --contact-btn-bg: #0078d4;
+            --contact-btn-hover: #005a9e;
+            --game-btn-bg: #e60012;
+            --game-btn-hover: #b3000e;
+        }
+
+        body {
+            font-family: 'Noto Sans KR', sans-serif;
+            background-color: var(--bg-color);
+            background-position: center;
+            background-size: cover;
+            background-repeat: no-repeat;
+            background-attachment: fixed;
+            color: var(--text-color);
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            position: relative;
+            overflow-x: hidden;
+            transition: background 0.3s ease;
+        }
+
+        /* 호러 모드 활성화 시 배경 */
+        body.horror-active {
+            background-image: none !important;
+            background-color: #660000 !important;
+            animation: horrorPulse 0.5s infinite alternate;
+        }
+
+        @keyframes horrorPulse {
+            from { background-color: #4a0000; }
+            to { background-color: #8b0000; }
+        }
+
+        .creator-tag {
+            position: absolute;
+            top: 20px;
+            right: 25px;
+            font-family: 'Montserrat', 'Noto Sans KR', sans-serif;
+            font-size: 0.85rem;
+            color: #888888;
+            letter-spacing: 0.5px;
+            font-weight: 500;
+            user-select: none;
+            cursor: pointer;
+            transition: color 0.2s ease, text-decoration 0.2s ease;
+            z-index: 10;
+        }
+        .creator-tag:hover { color: #ffffff; text-decoration: underline; }
+
+        .search-container {
+            text-align: center;
+            background: var(--card-bg);
+            padding: 2.5rem;
+            border-radius: 16px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.7);
+            width: 90%;
+            max-width: 600px;
+            backdrop-filter: blur(8px);
+            z-index: 2;
+            transition: opacity 0.3s ease, filter 0.3s ease;
+        }
+
+        .logo {
+            font-size: 2.5rem;
+            font-weight: bold;
+            margin-bottom: 2rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            cursor: pointer;
+            user-select: none;
+            transition: transform 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275), text-shadow 0.25s ease;
+        }
+        .logo:hover { transform: scale(1.05) translateY(-2px); text-shadow: 0 0 15px rgba(255, 0, 0, 0.6); }
+        .logo span { color: var(--primary-color); }
+
+        .mode-container { display: flex; justify-content: center; gap: 10px; margin-bottom: 1.5rem; }
+        
+        .tooltip-wrapper { position: relative; display: inline-block; }
+        .tooltip-text {
+            visibility: hidden; background-color: #333333; color: #fff; text-align: center; border-radius: 6px; padding: 6px 12px;
+            position: absolute; z-index: 999; bottom: 125%; left: 50%; transform: translateX(-50%); opacity: 0; transition: opacity 0.2s ease;
+            font-size: 0.75rem; font-weight: 500; white-space: nowrap; box-shadow: 0 4px 10px rgba(0,0,0,0.5); pointer-events: none;
+        }
+        .tooltip-text::after { content: ""; position: absolute; top: 100%; left: 50%; margin-left: -5px; border-width: 5px; border-style: solid; border-color: #333333 transparent transparent transparent; }
+        .tooltip-danger { background-color: #d9383a; font-weight: bold; } .tooltip-danger::after { border-color: #d9383a transparent transparent transparent; }
+        .tooltip-info { background-color: #0078d4; font-weight: 500; } .tooltip-info::after { border-color: #0078d4 transparent transparent transparent; }
+        .tooltip-game { background-color: #6f42c1; font-weight: bold; } .tooltip-game::after { border-color: #6f42c1 transparent transparent transparent; }
+        .tooltip-wrapper:hover .tooltip-text { visibility: visible; opacity: 1; }
+
+        .mode-btn {
+            background-color: var(--btn-inactive); color: var(--text-color); border: 1px solid #3e3e3e;
+            padding: 10px 20px; border-radius: 20px; font-size: 0.95rem; font-weight: bold; cursor: pointer; transition: all 0.2s ease; width: 100%; box-sizing: border-box;
+        }
+        .mode-btn:hover { background-color: var(--btn-inactive-hover); }
+        .mode-btn.active { background-color: var(--text-color); color: #0f0f0f; border-color: var(--text-color); }
+
+        .search-box { display: flex; background: #2a2a2a; border-radius: 30px; padding: 5px 5px 5px 20px; border: 1px solid #3e3e3e; transition: border 0.3s; margin-bottom: 1.5rem; }
+        .search-box:focus-within { border-color: var(--primary-color); }
+        .search-input { flex: 1; background: transparent; border: none; color: white; font-size: 1.1rem; outline: none; }
+        .search-btn { background: var(--primary-color); border: none; color: white; padding: 10px 24px; border-radius: 20px; font-size: 1rem; cursor: pointer; font-weight: bold; transition: background 0.2s; }
+        .search-btn:hover { background: var(--primary-hover); }
+
+        .shortcuts-container { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; margin-top: 1rem; padding-top: 1rem; border-top: 1px solid #2a2a2a; }
+        .shortcut-link { background-color: var(--shortcut-bg); color: #eee; text-decoration: none; padding: 8px 14px; border-radius: 8px; font-size: 0.85rem; transition: background 0.2s, color 0.2s; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+        .shortcut-link:hover { background-color: var(--shortcut-hover); color: #fff; }
+
+        .shortcut-link.random-btn { background-color: var(--random-btn-bg); color: white; font-weight: bold;}
+        .shortcut-link.random-btn:hover { background-color: var(--random-btn-hover); }
+        .shortcut-link.contact-btn { background-color: var(--contact-btn-bg); color: white; font-weight: bold;}
+        .shortcut-link.contact-btn:hover { background-color: var(--contact-btn-hover); }
+        .shortcut-link.game-btn { background-color: var(--game-btn-bg); color: white; font-weight: bold; }
+        .shortcut-link.game-btn:hover { background-color: var(--game-btn-hover); }
+
+        .icon-nintendo { display: inline-flex; width: 16px; height: 12px; border-radius: 3px; background: linear-gradient(to right, #ff4b4b 45%, #3a3a3a 45%, #3a3a3a 55%, #00a1e4 55%); position: relative; }
+        .icon-nintendo::before, .icon-nintendo::after { content: ''; position: absolute; top: 3px; width: 3px; height: 3px; border-radius: 50%; background: #fff; }
+        .icon-nintendo::before { left: 2px; } .icon-nintendo::after { right: 2px; top: 6px;}
+
+        .shorts-icon { display: inline-block; width: 11px; height: 14px; background-color: #ff0000; border-radius: 3px; position: relative; transform: skewX(-10deg); }
+        .shorts-icon::after { content: ''; position: absolute; top: 4px; left: 4px; border-top: 3px solid transparent; border-bottom: 3px solid transparent; border-left: 5px solid white; }
+
+        /* 모달 레이아웃 */
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(0, 0, 0, 0.8);
+            display: flex; align-items: center; justify-content: center; z-index: 1000; opacity: 0; visibility: hidden; transition: opacity 0.25s ease, visibility 0.25s ease;
+        }
+        .modal-overlay.active { opacity: 1; visibility: visible; }
+        
+        .modal-box {
+            background-color: #242424; border: 1px solid #3a3a3a; border-radius: 14px; width: 95%; max-width: 580px; padding: 2rem;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.6); position: relative; text-align: center; transform: scale(0.9); transition: transform 0.25s ease;
+            max-height: 90vh; overflow-y: auto;
+        }
+        .modal-overlay.active .modal-box { transform: scale(1); }
+        
+        .modal-close-btn {
+            position: absolute; top: 15px; right: 15px; background: transparent; border: none; color: #888; font-size: 1.4rem;
+            cursor: pointer; line-height: 1; padding: 2px 6px; border-radius: 50%; transition: color 0.2s, background 0.2s; z-index: 100;
+        }
+        .modal-close-btn:hover { color: white; background: #333; }
+        .modal-title { font-size: 1.4rem; font-weight: bold; margin-top: 0.5rem; margin-bottom: 1.5rem; color: #fff; line-height: 1.5; }
+
+        .bg-choice, .game-choice { display: flex; flex-direction: column; gap: 12px; margin-bottom: 1rem; }
+        
+        .config-btn {
+            padding: 14px; border-radius: 8px; border: 1px solid #3a3a3a; background-color: #2f2f2f; color: white;
+            font-weight: bold; font-size: 1rem; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px; transition: all 0.2s ease;
+        }
+        .config-btn:hover { background-color: #3e3e3e; border-color: #555; transform: translateY(-1px); }
+
+        .brand-btn { font-size: 1.05rem; padding: 15px; border-radius: 10px; border: none; font-weight: bold; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 12px; flex: 1; transition: transform 0.2s, filter 0.2s; color: white; }
+        .brand-btn:hover { transform: translateY(-2px); filter: brightness(1.1); }
+        .brand-btn .brand-icon { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 6px; font-weight: 900; font-size: 0.9rem; background-color: rgba(255, 255, 255, 0.25); }
+        .btn-gmail { background-color: #ea4335; }
+        .btn-naver { background-color: #03c75a; }
+
+        .bg-setting-trigger {
+            position: absolute; bottom: 20px; right: 25px; background-color: #272727; color: #eee; border: 1px solid #3e3e3e;
+            padding: 10px 16px; border-radius: 20px; font-size: 0.85rem; font-weight: bold; cursor: pointer; display: flex; align-items: center; gap: 6px; transition: all 0.2s ease; z-index: 5; box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+        }
+        .bg-setting-trigger:hover { background-color: #3e3e3e; color: #fff; transform: translateY(-2px); }
+
+        #colorPicker, .submenu-container { display: none; }
+        .submenu-container.active { display: block; animation: fadeIn 0.25s ease forwards; }
+
+        .contact-result-box { display: none; margin-top: 1.5rem; padding-top: 1.2rem; border-top: 1px solid #333; text-align: center; animation: fadeIn 0.3s ease forwards; }
+        .email-display { background-color: #181818; border: 1px dashed #444; padding: 8px; border-radius: 6px; font-family: monospace; font-size: 0.95rem; color: #2ba24c; margin: 8px 0 14px 0; user-select: all; }
+        .go-link-btn { display: inline-block; width: 100%; padding: 10px; border-radius: 6px; border: none; color: white; font-weight: bold; font-size: 0.9rem; text-decoration: none; cursor: pointer; box-sizing: border-box; }
+        .go-link-btn.gmail-color { background-color: #ea4335; }
+        .go-link-btn.naver-color { background-color: #03c75a; }
+
+        /* 게임 구동 인게임 공통 스펙 */
+        .game-screen { display: none; flex-direction: column; align-items: center; justify-content: center; }
+        .game-canvas-wrapper { background: #111; border: 4px solid #3a3a3a; border-radius: 8px; position: relative; margin-bottom: 15px; overflow: hidden; }
+        canvas { display: block; background: #151515; }
+        .game-score { font-size: 1.25rem; font-weight: bold; color: #ff0000; margin-bottom: 8px; }
+        .restart-tip { font-size: 0.85rem; color: #999; margin-bottom: 12px; text-align: center; line-height: 1.4; }
+
+        /* 지뢰찾기 스타일 */
+        .mine-setup-box { background: #1e1e1e; padding: 15px; border-radius: 8px; margin-bottom: 15px; border: 1px solid #333; width: 80%; margin-left: auto; margin-right: auto; }
+        .mine-input-group { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; font-size: 0.9rem; color: #eee; }
+        .mine-input-group input { width: 70px; padding: 6px; border-radius: 4px; border: 1px solid #555; background: #333; color: white; text-align: center; }
+        .minesweeper-grid { display: grid; gap: 3px; background: #333; padding: 6px; border-radius: 6px; margin: 0 auto; width: max-content; max-height: 50vh; overflow: auto; }
+        .mine-cell { width: 32px; height: 32px; background-color: #555; border-radius: 4px; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 1rem; cursor: pointer; user-select: none; color: #fff; }
+        .mine-cell.opened { background-color: #222; cursor: default; }
+        .mine-cell.flagged { background-color: #a37000; }
+        .mine-cell.flagged::after { content: '🚩'; font-size: 0.85rem; }
+
+        /* 블록 블라스트 스타일 */
+        .bb-dock { display: flex; justify-content: center; gap: 12px; margin-top: 10px; margin-bottom: 15px; background: #1a1a1a; padding: 10px; border-radius: 8px; width: 100%; box-sizing: border-box; }
+        .bb-inventory-slot { width: 100px; height: 100px; background: #262626; border: 2px solid #444; border-radius: 6px; display: flex; align-items: center; justify-content: center; cursor: pointer; position: relative; }
+        .bb-inventory-slot.selected { border-color: #f7b801; background: #333; }
+        .bb-slot-number { position: absolute; top: 2px; left: 5px; font-size: 0.75rem; color: #aaa; font-weight: bold; }
+        .bb-guide { font-size: 0.85rem; color: #bbb; margin-bottom: 12px; text-align: center; line-height: 1.4; }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* ========================================================
+           💥 이스터 에그 전용 고고도 비주얼 요소 CSS 클래스 스펙 
+        ======================================================== */
+        #horrorOverlay {
+            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background-color: rgba(0, 0, 0, 0.9); z-index: 99999; color: #ff0000;
+            flex-direction: column; align-items: center; justify-content: center; font-family: monospace;
+        }
+        
+        .scary-popup-grid {
+            display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px;
+            max-width: 90%; max-height: 80vh; overflow: auto; padding: 20px;
+        }
+
+        .scary-card {
+            background: #000; border: 3px dashed #ff0000; color: #ff3333;
+            padding: 15px; font-size: 1.2rem; font-weight: 900; border-radius: 4px;
+            animation: textShake 0.1s infinite alternate; text-align: center; box-shadow: 0 0 15px #ff0000;
+        }
+
+        @keyframes textShake {
+            0% { transform: translate(2px, 1px) rotate(0deg); }
+            100% { transform: translate(-1px, -2px) rotate(1deg); }
+        }
+
+        #horrorTimer { font-size: 6rem; font-weight: 900; text-shadow: 0 0 30px #ff0000; color: #ff1111; animation: textShake 0.05s infinite; }
+        
+        /* 스크린 리얼 글리치 레이어 */
+        #glitchCanvas, #noiseCanvas {
+            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 999999; pointer-events: none;
+        }
+
+        /* 흰색 SOS 스크린 */
+        #sosScreen {
+            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background-color: #ffffff; z-index: 1000000; align-items: center; justify-content: center;
+        }
+        #sosText { color: #ff0000; font-size: 1.8rem; font-weight: bold; font-family: sans-serif; letter-spacing: 2px; }
+    </style>
+</head>
+<body id="mainBody" onclick="handleBodyClick(event)">
+
+    <input type="file" id="bgInput" accept="image/*" style="display: none;" onchange="changeBackground(event)">
+    <input type="color" id="colorPicker" oninput="applyCustomColor(event)">
+
+    <!-- 제작자 크레딧 태그 -->
+    <div class="creator-tag" onclick="window.open('https://www.youtube.com/@%EC%9E%90%ED%9A%8C%EC%9E%90%ED%9A%8C', '_blank');">
+        made by @자회자회
+    </div>
+
+    <!-- 메인 허브 인터페이스 카드 -->
+    <div class="search-container" id="mainCard">
+        <div class="logo" onclick="window.open('https://www.youtube.com', '_blank')"><span>▶</span> YouTube Portal</div>
+        
+        <!-- 검색 필터 필드 -->
+        <div class="mode-container">
+            <div class="tooltip-wrapper">
+                <span class="tooltip-text tooltip-info">🎬 동영상 검색</span>
+                <button type="button" class="mode-btn active" onclick="changeMode('video', this)">🎬 동영상</button>
+            </div>
+            <div class="tooltip-wrapper">
+                <span class="tooltip-text tooltip-info">👤 정확한 크리에이터 채널 검색</span>
+                <button type="button" class="mode-btn" onclick="changeMode('channel', this)">👤 채널</button>
+            </div>
+            <div class="tooltip-wrapper">
+                <span class="tooltip-text tooltip-info">🎶 플레이리스트 전용 검색</span>
+                <button type="button" class="mode-btn" onclick="changeMode('playlist', this)">🎶 재생 목록</button>
+            </div>
+        </div>
+
+        <form id="searchForm" onsubmit="searchYouTube(event)">
+            <div class="search-box">
+                <input type="text" id="query" class="search-input" placeholder="동영상 검색어를 입력하세요..." required autocomplete="off" oninput="handleQueryInput(event)">
+                <button type="submit" class="search-btn">검색</button>
+            </div>
+        </form>
+
+        <!-- 바로가기 숏컷 아이콘 모음 -->
+        <div class="shortcuts-container">
+            <div class="tooltip-wrapper">
+                <span class="tooltip-text tooltip-game">🎮개꿀잼 게임들</span>
+                <a class="shortcut-link game-btn" onclick="openGameModal()">
+                    <span class="icon-nintendo"></span> 미니게임
+                </a>
+            </div>
+            <div class="tooltip-wrapper">
+                <span class="tooltip-text tooltip-danger">⚠️ 단어 조금만 있음</span>
+                <a href="#" class="shortcut-link random-btn" onclick="playMassiveSingleWord(event)">🎲 랜덤 검색</a>
+            </div>
+            <div class="tooltip-wrapper">
+                <span class="tooltip-text">유튜브 메인 피드로 이동</span>
+                <a href="https://www.youtube.com" target="_blank" class="shortcut-link">🏠 홈</a>
+            </div>
+            <div class="tooltip-wrapper">
+                <span class="tooltip-text">세로형 짧은 폼 쇼츠 피드</span>
+                <a href="https://www.youtube.com/shorts" target="_blank" class="shortcut-link"><span class="shorts-icon"></span> 쇼츠</a>
+            </div>
+            <div class="tooltip-wrapper">
+                <span class="tooltip-text">실시간 가장 핫한 트렌딩 영상</span>
+                <a href="https://www.youtube.com/feed/trending" target="_blank" class="shortcut-link">🔥 인기 급상승</a>
+            </div>
+            <div class="tooltip-wrapper">
+                <span class="tooltip-text">내가 구독 중인 채널 새 피드</span>
+                <a href="https://www.youtube.com/feed/subscriptions" target="_blank" class="shortcut-link">🔔 구독</a>
+            </div>
+            <div class="tooltip-wrapper">
+                <span class="tooltip-text">내 시청 기록 및 저장 라이브러리</span>
+                <a href="https://www.youtube.com/feed/library" target="_blank" class="shortcut-link">📁 보관함</a>
+            </div>
+            <div class="tooltip-wrapper">
+                <span class="tooltip-text tooltip-info">✉️ 제작자 이메일 문의</span>
+                <a class="shortcut-link contact-btn" onclick="openContactModal()">✉ 문의</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- 하단 배경 커스텀 컨트롤러 -->
+    <button class="bg-setting-trigger" id="bgTrigger" onclick="openBgModal()">⚙️ 배경 설정</button>
+
+    <!-- 배경 모달 창 -->
+    <div id="bgModal" class="modal-overlay" onclick="closeBgModalOutside(event)">
+        <div class="modal-box">
+            <button class="modal-close-btn" onclick="closeBgModal()">&times;</button>
+            <div id="bgMainMenu">
+                <div class="modal-title">원하는 테마 형태를 고르세요</div>
+                <div class="bg-choice">
+                    <button class="config-btn" onclick="showColorSubmenu()">🎨 색상 설정</button>
+                    <button class="config-btn" onclick="triggerImgUpload()">🖼 이미지 선택</button>
+                </div>
+            </div>
+            <div id="bgColorMenu" class="submenu-container">
+                <div class="modal-title">색상 테마 종류</div>
+                <div class="bg-choice">
+                    <button class="config-btn" onclick="triggerColorPicker()">🎨 사용자 지정 색</button>
+                    <button class="config-btn" onclick="applyRandomColor()">🎲 랜덤 색</button>
+                </div>
+                <button class="mode-btn" style="margin-top: 10px; padding: 8px;" onclick="backToBgMain()">⬅ 뒤로가기</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 이메일 문의 선택 모달 -->
+    <div id="contactModal" class="modal-overlay" onclick="closeContactModalOutside(event)">
+        <div class="modal-box">
+            <button class="modal-close-btn" onclick="closeContactModal()">&times;</button>
+            <div class="modal-title">문의 창구 선택</div>
+            <div style="display:flex; justify-content:center; gap:15px;">
+                <button class="brand-btn btn-gmail" onclick="selectPlatform('gmail')">
+                    <span class="brand-icon">G</span> Gmail 문의
+                </button>
+                <button class="brand-btn btn-naver" onclick="selectPlatform('naver')">
+                    <span class="brand-icon">N</span> 네이버 문의
+                </button>
+            </div>
+            <div id="contactResult" class="contact-result-box">
+                <div class="email-display">jihuluckyman@naver.com</div>
+                <a id="goPlatformBtn" href="#" target="_blank" class="go-link-btn">이동하기</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- 미니게임 아케이드 멀티 허브 -->
+    <div id="gameModal" class="modal-overlay" onclick="closeGameModalOutside(event)">
+        <div class="modal-box">
+            <button class="modal-close-btn" onclick="closeGameModal()">&times;</button>
+            
+            <div id="gameMenu">
+                <div class="modal-title">🎮 미니게임 아케이드 🎮</div>
+                <div class="game-choice">
+                    <button class="config-btn" onclick="startSnakeGame()">🐍 스네이크 게임</button>
+                    <button class="config-btn" onclick="startMinesweeperSetup()">💣 지뢰찾기 게임 (크기 커스텀)</button>
+                    <button class="config-btn" onclick="startBlockBlast()">🧱 오리지널 블록 블라스트</button>
+                    <button class="config-btn" style="background-color: #f7b801; color: #000;" onclick="startFlappyBirdGame()">🐤 플래피버드</button>
+                </div>
+            </div>
+
+            <!-- 스네이크 게임 -->
+            <div id="snakeContainer" class="game-screen">
+                <div class="modal-title">🐍 스네이크 게임</div>
+                <div id="snakeScore" class="game-score">점수: 0</div>
+                <div class="restart-tip">조작: 방향키를 누르면 움직이기 시작합니다!<br>(게임 오버 시 Spacebar 재시작)</div>
+                <div class="game-canvas-wrapper">
+                    <canvas id="snakeCanvas" width="400" height="400"></canvas>
+                </div>
+                <button class="mode-btn" onclick="backToGameMenu()">🎮 메뉴로 돌아가기</button>
+            </div>
+
+            <!-- 지뢰찾기 설정 -->
+            <div id="mineSetup" class="game-screen">
+                <div class="modal-title">💣 지뢰찾기 판 설정</div>
+                <div class="mine-setup-box">
+                    <div class="mine-input-group"><span>가로 블록 개수 (최대 15):</span><input type="number" id="mineInputCols" value="9" min="5" max="15"></div>
+                    <div class="mine-input-group"><span>세로 블록 개수 (최대 15):</span><input type="number" id="mineInputRows" value="9" min="5" max="15"></div>
+                    <div class="mine-input-group"><span>지뢰 총 개수:</span><input type="number" id="mineInputCount" value="10" min="1"></div>
+                </div>
+                <button class="config-btn" style="width:80%; margin-bottom:15px; margin-left:auto; margin-right:auto;" onclick="startMinesweeperGame()">🕹️ 게임 시작</button>
+                <button class="mode-btn" onclick="backToGameMenu()">🎮 메뉴로 돌아가기</button>
+            </div>
+
+            <!-- 지뢰찾기 보드 -->
+            <div id="mineContainer" class="game-screen">
+                <div class="modal-title">💣 지뢰찾기 구동 필드</div>
+                <div id="mineStatus" class="game-score" style="color:#0078d4;">상태: 대기 중</div>
+                <div class="restart-tip">조작: 좌클릭(오픈) / 우클릭(깃발)<br>게임 종료 후 [Spacebar]로 동일 설정 재시작</div>
+                <div id="mineBoard" class="minesweeper-grid" oncontextmenu="return false;"></div>
+                <button class="mode-btn" style="margin-top:20px;" onclick="backToGameMenu()">🎮 메뉴로 돌아가기</button>
+            </div>
+
+            <!-- 블록 블라스트 -->
+            <div id="blockContainer" class="game-screen">
+                <div class="modal-title">🧱 오리지널 블록 블라스트</div>
+                <div id="blockScore" class="game-score" style="color:#2ba24c;">점수: 0</div>
+                <div class="bb-guide">
+                    하단의 블록(마우스 클릭 또는 숫자키 1,2,3)을 지정한 후,<br>판 위에서 <b>방향키</b>로 위치를 조정하고 <b>Enter</b>를 눌러 배치하세요!<br>
+                    가로/세로 한 줄이 다 차면 파편 이펙트와 함께 파괴됩니다. (Spacebar 재시작)
+                </div>
+                <div class="game-canvas-wrapper">
+                    <canvas id="blockCanvas" width="400" height="400"></canvas>
+                </div>
+                <div class="bb-dock">
+                    <div class="bb-inventory-slot" id="bbSlot0" onclick="selectBlockSlot(0)"><span class="bb-slot-number">1</span><canvas id="slotCanvas0" width="80" height="80"></canvas></div>
+                    <div class="bb-inventory-slot" id="bbSlot1" onclick="selectBlockSlot(1)"><span class="bb-slot-number">2</span><canvas id="slotCanvas1" width="80" height="80"></canvas></div>
+                    <div class="bb-inventory-slot" id="bbSlot2" onclick="selectBlockSlot(2)"><span class="bb-slot-number">3</span><canvas id="slotCanvas2" width="80" height="80"></canvas></div>
+                </div>
+                <button class="mode-btn" onclick="backToGameMenu()">🎮 메뉴로 돌아가기</button>
+            </div>
+
+            <!-- 플래피버드 -->
+            <div id="flappyContainer" class="game-screen">
+                <div class="modal-title">🐤 플래피버드</div>
+                <div id="flappyScore" class="game-score" style="color:#f7b801;">점수: 0</div>
+                <div class="restart-tip">조작: [Spacebar] 또는 [마우스 클릭]으로 날개짓을 시작하세요!<br>(게임 오버 시 Spacebar 즉시 재시작)</div>
+                <div class="game-canvas-wrapper">
+                    <canvas id="flappyCanvas" width="400" height="400"></canvas>
+                </div>
+                <button class="mode-btn" onclick="backToGameMenu()">🎮 메뉴로 돌아가기</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================
+       💥 호러 / 글리치 이스터 에그 구동용 DOM 구조 레이어 
+    ======================================================== -->
+    <div id="horrorOverlay">
+        <div id="scaryGrid" class="scary-popup-grid"></div>
+        <div id="horrorTimer">10</div>
+    </div>
+
+    <canvas id="glitchCanvas"></canvas>
+    <canvas id="noiseCanvas"></canvas>
+
+    <div id="sosScreen">
+        <div id="sosText">SOS</div>
+    </div>
+
+
+    <script>
+        /* === 💥 이스터 에그 수정판 코어 상태 로직 === */
+        let stage1_ready = false; 
+        let stage2_unlocked = false; 
+        let isHorrorRunning = false; // 호러 이벤트 실행 상태 변수 추가
+        let currentGlitchFrame, currentNoiseFrame;
+
+        function handleQueryInput(e) {
+            const val = e.target.value;
+            
+            if (stage2_unlocked && val === '자회자회') {
+                triggerHorrorCurse();
+                return;
+            }
+
+            if (val === '자회') {
+                stage1_ready = true;
+            } else {
+                if (!val.startsWith('자회')) {
+                    stage1_ready = false;
+                    stage2_unlocked = false;
+                }
+            }
+        }
+
+        function handleBodyClick(e) {
+            const inputEl = document.getElementById('query');
+            if (e.target !== inputEl && stage1_ready && inputEl.value === '자회') {
+                stage2_unlocked = true;
+            }
+        }
+
+        // 마우스 강제 고정 및 브라우저 탈출 차단 함수
+        function lockMousePointer() {
+            if (!isHorrorRunning) return;
+            // 에러창이 떠있는 등의 특수 상황이 아닐 때만 포인터 락 시도
+            document.body.requestPointerLock = document.body.requestPointerLock || document.body.mozRequestPointerLock;
+            if (document.body.requestPointerLock) {
+                document.body.requestPointerLock();
+            }
+        }
+
+        // 마우스 잠금 해제 함수 (에러창 입력 용도)
+        function unlockMousePointer() {
+            document.exitPointerLock = document.exitPointerLock || document.mozExitPointerLock;
+            if (document.exitPointerLock) {
+                document.exitPointerLock();
+            }
+        }
+
+        function triggerHorrorCurse() {
+            isHorrorRunning = true;
+
+            // 1. 전체화면 강제 전환
+            const docEl = document.documentElement;
+            if (docEl.requestFullscreen) docEl.requestFullscreen();
+            else if (docEl.mozRequestFullScreen) docEl.mozRequestFullScreen();
+            else if (docEl.webkitRequestFullscreen) docEl.webkitRequestFullscreen();
+            else if (docEl.msRequestFullscreen) docEl.msRequestFullscreen();
+
+            // 2. 마우스 탈출 제어 시스템 시동 (움직임 잠금 및 유턴 유도)
+            lockMousePointer();
+            document.addEventListener('pointerlockchange', () => {
+                // 유저가 Esc 등으로 풀려고 시도하면 즉시 다시 감금
+                if (document.pointerLockElement !== document.body && isHorrorRunning) {
+                    // 에러 메시지창 띄울 타이밍이 아닐 때 재감금 수행
+                    setTimeout(lockMousePointer, 50);
+                }
+            });
+            document.addEventListener('mozpointerlockchange', () => {
+                if (document.mozPointerLockElement !== document.body && isHorrorRunning) {
+                    setTimeout(lockMousePointer, 50);
+                }
+            });
+
+            // 마우스 우클릭 및 단축키 차단 추가 (기본 동작 봉쇄)
+            window.onbeforeunload = function() { return "Jahoe has locked your session."; };
+
+            // 모든 일반 창 및 모달 우선 은닉 차단
+            closeGameModal(); closeBgModal(); closeContactModal();
+            document.getElementById('mainCard').style.opacity = '0';
+            document.getElementById('bgTrigger').style.display = 'none';
+
+            // 시스템 전체 핏빛 펄스 활성화
+            document.getElementById('mainBody').classList.add('horror-active');
+
+            // 자회자회 팝업 도배 빌드업
+            const grid = document.getElementById('scaryGrid');
+            grid.innerHTML = '';
+            for(let i=0; i<32; i++) {
+                const card = document.createElement('div');
+                card.className = 'scary-card';
+                card.textContent = '자회자회자회자회자회';
+                grid.appendChild(card);
+            }
+            document.getElementById('horrorOverlay').style.display = 'flex';
+
+            // 에러창 띄우기 직전 마우스 일시 해제 -> 띄운 후 확인 누르면 다시 감금 구조 구현
+            setTimeout(() => {
+                unlockMousePointer(); // alert 창 제어를 위해 잠시 오픈
+                alert("Fatal Error: System compromised by Jahoe.");
+                lockMousePointer();   // 확인 누른 직후 다시 봉쇄
+                startHorrorCountdown();
+            }, 300);
+        }
+
+        function startHorrorCountdown() {
+            let count = 10;
+            const timerEl = document.getElementById('horrorTimer');
+            timerEl.textContent = count;
+
+            const interval = setInterval(() => {
+                count--;
+                timerEl.textContent = count;
+                // 카운트다운 도중 계속 커서 추적 봉쇄
+                lockMousePointer(); 
+                if(count <= 0) {
+                    clearInterval(interval);
+                    document.getElementById('horrorOverlay').style.display = 'none';
+                    startScreenGlitchEffect(); 
+                }
+            }, 1000);
+        }
+
+        // [글리치 1탄] 사정없이 찢어지는 화면 이펙트 (5초)
+        function startScreenGlitchEffect() {
+            const canvas = document.getElementById('glitchCanvas');
+            canvas.style.display = 'block';
+            const ctx = canvas.getContext('2d');
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+
+            function renderGlitch() {
+                lockMousePointer(); // 무한 레이어 루프 마우스 잠금 고정
+                ctx.clearRect(0,0,canvas.width, canvas.height);
+                for(let i=0; i<15; i++) {
+                    ctx.fillStyle = Math.random() > 0.5 ? 'rgba(255,0,0,0.4)' : 'rgba(0,0,0,0.8)';
+                    let y = Math.random() * canvas.height;
+                    let h = Math.random() * 50 + 10;
+                    ctx.fillRect(0, y, canvas.width, h);
+                }
+                if(Math.random() > 0.3) {
+                    ctx.fillStyle = '#ff0000';
+                    ctx.font = 'bold 30px monospace';
+                    ctx.fillText("CRITICAL SYSTEM FAILURE", Math.random()*100, Math.random()*canvas.height);
+                }
+                currentGlitchFrame = requestAnimationFrame(renderGlitch);
+            }
+            renderGlitch();
+
+            setTimeout(() => {
+                cancelAnimationFrame(currentGlitchFrame);
+                canvas.style.display = 'none';
+                
+                // 가짜 원복 (정상인 척 속이기)
+                document.getElementById('mainBody').classList.remove('horror-active');
+                document.getElementById('mainCard').style.opacity = '1';
+                document.getElementById('bgTrigger').style.display = 'flex';
+
+                // 정확히 3.5초 대기 후 2차 테러 돌입
+                setTimeout(() => {
+                    startFakeNoiseGlitch();
+                }, 3500); 
+            }, 5000);
+        }
+
+        // [글리치 2탄] 아날로그 TV 먹통 스타일의 노이즈 글리치 (5초)
+        function startFakeNoiseGlitch() {
+            document.getElementById('mainCard').style.opacity = '0';
+            document.getElementById('bgTrigger').style.display = 'none';
+            
+            const canvas = document.getElementById('noiseCanvas');
+            canvas.style.display = 'block';
+            const ctx = canvas.getContext('2d');
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+
+            function renderNoise() {
+                lockMousePointer();
+                let imgData = ctx.createImageData(canvas.width, canvas.height);
+                let data = imgData.data;
+                for (let i = 0; i < data.length; i += 4) {
+                    let gray = Math.floor(Math.random() * 255);
+                    data[i] = gray > 200 ? 255 : gray; 
+                    data[i+1] = gray > 200 ? 0 : gray;   
+                    data[i+2] = gray > 200 ? 0 : gray;   
+                    data[i+3] = 255;
+                }
+                ctx.putImageData(imgData, 0, 0);
+                currentNoiseFrame = requestAnimationFrame(renderNoise);
+            }
+            renderNoise();
+
+            setTimeout(() => {
+                cancelAnimationFrame(currentNoiseFrame);
+                canvas.style.display = 'none';
+                
+                // 파이널 지옥의 5연타 가짜 에러 알림 세례
+                runFiveChainAlerts();
+            }, 5000);
+        }
+
+        function runFiveChainAlerts() {
+            // 알림 상자가 뜨는 시점에는 조작을 위해 포인터락 임시 해제
+            unlockMousePointer();
+
+            alert("error");
+            alert("error error");
+            alert("Your PC is infected with a virus.");
+            alert("당신의 컴퓨터는 바이러스에 걸렸습니다");
+            alert("...");
+
+            // 메시지가 종료되었으므로 최종 페이즈 돌입 전 마우스 재잠금
+            lockMousePointer();
+
+            // 5차 경고 완료 시 흰색 SOS 화면 강제 로드
+            document.getElementById('sosScreen').style.display = 'flex';
+            
+            setTimeout(() => {
+                // 이스터에그 최종 종료 시 차단 속성 해제 후 이동
+                isHorrorRunning = false;
+                unlockMousePointer();
+                window.onbeforeunload = null;
+                window.location.href = "https://i.namu.wiki/i/xdF8pXH4tS4iO_Zgd1J_1kzcGnpy1q-OGwma_0qw4H76PTeJOhil5VoKXJ7iyANPXLqh5o5mWBFZD6TKxvcK_A.webp";
+            }, 3000);
+        }
+
+
+        /* === 포털 시스템 기존 코어 스크립트 === */
+        let currentMode = 'video';
+        let activeGameType = ''; 
+
+        function changeMode(mode, element) {
+            currentMode = mode;
+            document.querySelectorAll('.mode-btn').forEach(btn => btn.classList.remove('active'));
+            element.classList.add('active');
+            const inputEl = document.getElementById('query');
+            if (mode === 'video') inputEl.placeholder = "동영상 검색어를 입력하세요...";
+            if (mode === 'channel') inputEl.placeholder = "채널명을 입력하세요...";
+            if (mode === 'playlist') inputEl.placeholder = "재생 목록 검색어를 입력하세요...";
+        }
+
+        function searchYouTube(event) {
+            event.preventDefault(); 
+            const query = document.getElementById('query').value;
+            let searchUrl = `https://www.youtube.com/results?search_query=${encodeURIComponent(query)}`;
+            if (currentMode === 'channel') searchUrl += '&sp=EgIQAg%253D%253D';
+            else if (currentMode === 'playlist') searchUrl += '&sp=EgIQAw%253D%253D';
+            else if (currentMode === 'video') searchUrl += '&sp=EgQQASgB';
+            window.open(searchUrl, '_blank');
+        }
+
+        function openBgModal() { backToBgMain(); document.getElementById('bgModal').classList.add('active'); }
+        function closeBgModal() { document.getElementById('bgModal').classList.remove('active'); }
+        function closeBgModalOutside(event) { if (event.target === document.getElementById('bgModal')) closeBgModal(); }
+        
+        function showColorSubmenu() { document.getElementById('bgMainMenu').style.display = 'none'; document.getElementById('bgColorMenu').classList.add('active'); }
+        function backToBgMain() { document.getElementById('bgColorMenu').classList.remove('active'); document.getElementById('bgMainMenu').style.display = 'block'; }
+        
+        function triggerImgUpload() { closeBgModal(); document.getElementById('bgInput').click(); }
+        function changeBackground(event) {
+            const file = event.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    document.body.style.backgroundColor = 'transparent'; document.body.style.backgroundImage = `url('${e.target.result}')`;
+                }
+                reader.readAsDataURL(file);
+            }
+        }
+        function triggerColorPicker() { document.getElementById('colorPicker').click(); }
+        function applyCustomColor(event) { document.body.style.backgroundImage = 'none'; document.body.style.backgroundColor = event.target.value; }
+        function applyRandomColor() {
+            const vibrantColors = ['#1e1e2f', '#2a4d69', '#4b86b4', '#1b4332', '#3d348b'];
+            const randomPick = vibrantColors[Math.floor(Math.random() * vibrantColors.length)];
+            document.body.style.backgroundImage = 'none'; document.body.style.backgroundColor = randomPick;
+        }
+
+        function openContactModal() { document.getElementById('contactModal').classList.add('active'); }
+        function closeContactModal() { document.getElementById('contactModal').classList.remove('active'); setTimeout(() => { document.getElementById('contactResult').style.display = 'none'; }, 250); }
+        function closeContactModalOutside(event) { if (event.target === document.getElementById('contactModal')) closeContactModal(); }
+
+        function selectPlatform(type) {
+            const resultBox = document.getElementById('contactResult');
+            const goBtn = document.getElementById('goPlatformBtn');
+            resultBox.style.display = 'block';
+            if (type === 'gmail') { goBtn.textContent = '지메일 링크 홈 열기'; goBtn.className = 'go-link-btn gmail-color'; goBtn.href = 'https://mail.google.com'; }
+            else if (type === 'naver') { goBtn.textContent = '네이버 링크 홈 열기'; goBtn.className = 'go-link-btn naver-color'; goBtn.href = 'https://mail.naver.com'; }
+        }
+
+        function playMassiveSingleWord(event) {
+            event.preventDefault();
+            const words = ["냥코", "브롤스타즈", "마인크래프트", "배그", "로블록스", "롤", "발로란트", "asmr"," 게임", "엽떡", "자회자회", "영화 요약"];
+            const selectedWord = words[Math.floor(Math.random() * words.length)];
+            window.open(`https://www.youtube.com/results?search_query=${encodeURIComponent(selectedWord)}&nav=js&sp=EgQQASgB`, '_blank');
+        }
+
+
+        /* === 종합 아케이드 멀티 허브 스크립트 === */
+        let snakeInterval, blockBlastLoop, flappyBirdLoop;
+        let snake, food, dx, dy, score, isSnakeGameOver, snakeStarted;
+        let mineRows, mineCols, mineCount, mineGrid, mineGameOver;
+        let bbGrid, bbScore, isBBGameOver, bbInventory, selectedSlotIndex, previewX, previewY, bbParticles = [];
+        let birdY, birdVelocity, birdGravity, birdJump, flappyScore, isFlappyGameOver, flappyStarted, pipes = [], flappyFrame;
+
+        const BB_ORIGINAL_SHAPES = [
+            { mat: [[1]], col: '#ff4b4b' }, { mat: [[1,1]], col: '#00a1e4' }, { mat: [[1],[1]], col: '#00a1e4' }, 
+            { mat: [[1,1,1]], col: '#2ba24c' }, { mat: [[1],[1],[1]], col: '#2ba24c' }, { mat: [[1,1,1,1]], col: '#f7b801' }, 
+            { mat: [[1],[1],[1],[1]], col: '#f7b801' }, { mat: [[1,1,1,1,1]], col: '#ff7a00' }, { mat: [[1],[1],[1],[1],[1]], col: '#ff7a00' }, 
+            { mat: [[1,1],[1,1]], col: '#6f42c1' }, { mat: [[1,1,1],[1,1,1],[1,1,1]], col: '#00f5d4' }, { mat: [[1,0],[1,1]], col: '#b5e2fa' }, 
+            { mat: [[1,1,1],[1,0,0]], col: '#ed217c' }, { mat: [[1,1,1],[0,1,0]], col: '#a5a5a5' }, { mat: [[0,1],[1,1],[0,1]], col: '#a5a5a5' }, 
+            { mat: [[1,1,0],[0,1,1]], col: '#ffaa00' }, { mat: [[0,1,1],[1,1,0]], col: '#e0115f' }
+        ];
+
+        function openGameModal() { backToGameMenu(); document.getElementById('gameModal').classList.add('active'); }
+        function closeGameModal() { document.getElementById('gameModal').classList.remove('active'); stopAllGames(); }
+        function closeGameModalOutside(event) { if (event.target === document.getElementById('gameModal')) closeGameModal(); }
+        
+        function backToGameMenu() {
+            stopAllGames();
+            activeGameType = '';
+            document.querySelectorAll('.game-screen').forEach(el => el.style.display = 'none');
+            document.getElementById('gameMenu').style.display = 'block';
+        }
+
+        function stopAllGames() {
+            clearInterval(snakeInterval);
+            cancelAnimationFrame(blockBlastLoop);
+            cancelAnimationFrame(flappyBirdLoop);
+            window.removeEventListener('keydown', handleSnakeKey);
+            window.removeEventListener('keydown', handleBlockBlastKey);
+            window.removeEventListener('keydown', handleFlappyKey);
+            window.removeEventListener('mousedown', handleFlappyMouse);
+            window.removeEventListener('keydown', handleGlobalSpaceRestart);
+        }
+
+        function handleGlobalSpaceRestart(e) {
+            if (e.key === ' ' || e.code === 'Space') {
+                e.preventDefault();
+                if (activeGameType === 'snake' && isSnakeGameOver) startSnakeGame();
+                else if (activeGameType === 'mine' && mineGameOver) startMinesweeperGame();
+                else if (activeGameType === 'block' && isBBGameOver) startBlockBlast();
+                else if (activeGameType === 'flappy' && isFlappyGameOver) startFlappyBirdGame();
+            }
+        }
+
+        /* [1] 🐍 스네이크 */
+        function startSnakeGame() {
+            stopAllGames(); activeGameType = 'snake'; isSnakeGameOver = false; snakeStarted = false;
+            document.getElementById('gameMenu').style.display = 'none';
+            document.getElementById('snakeContainer').style.display = 'flex';
+            const canvas = document.getElementById('snakeCanvas'); const ctx = canvas.getContext('2d');
+            snake = [{x: 200, y: 200}, {x: 180, y: 200}, {x: 160, y: 200}]; dx = 0; dy = 0; score = 0;
+            document.getElementById('snakeScore').textContent = "점수: " + score; makeFood();
+            window.addEventListener('keydown', handleSnakeKey); window.addEventListener('keydown', handleGlobalSpaceRestart);
+            clearInterval(snakeInterval);
+            snakeInterval = setInterval(() => { if (snakeStarted) moveSnake(); drawSnake(ctx, canvas); }, 100);
+        }
+        function handleSnakeKey(e) {
+            if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) e.preventDefault();
+            if (isSnakeGameOver) return;
+            if (!snakeStarted && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) snakeStarted = true;
+            if (e.key === 'ArrowUp' && dy === 0) { dx = 0; dy = -20; }
+            if (e.key === 'ArrowDown' && dy === 0) { dx = 0; dy = 20; }
+            if (e.key === 'ArrowLeft' && dx === 0) { dx = -20; dy = 0; }
+            if (e.key === 'ArrowRight' && dx === 0) { dx = 20; dy = 0; }
+        }
+        function moveSnake() {
+            const head = {x: snake[0].x + dx, y: snake[0].y + dy};
+            if (head.x < 0 || head.x >= 400 || head.y < 0 || head.y >= 400 || snake.some(seg => seg.x === head.x && seg.y === head.y)) {
+                document.getElementById('snakeScore').textContent = `💥 게임오버 (최종: ${score}) [스페이스바 재시작]`;
+                isSnakeGameOver = true; clearInterval(snakeInterval); return;
+            }
+            snake.unshift(head);
+            if (head.x === food.x && head.y === food.y) { score += 10; document.getElementById('snakeScore').textContent = "점수: " + score; makeFood(); } 
+            else { snake.pop(); }
+        }
+        function drawSnake(ctx, canvas) {
+            ctx.fillStyle = '#151515'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.strokeStyle = '#222';
+            for(let x=0; x<canvas.width; x+=20) { ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,canvas.height); ctx.stroke(); }
+            for(let y=0; y<canvas.height; y+=20) { ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(canvas.width,y); ctx.stroke(); }
+            ctx.fillStyle = '#e60012'; snake.forEach(seg => ctx.fillRect(seg.x+1, seg.y+1, 18, 18));
+            ctx.fillStyle = '#2ba24c'; ctx.fillRect(food.x+1, food.y+1, 18, 18);
+        }
+        function makeFood() { food = { x: Math.floor(Math.random() * 20) * 20, y: Math.floor(Math.random() * 20) * 20 }; }
+
+        /* [2] 💣 지뢰찾기 */
+        function startMinesweeperSetup() { stopAllGames(); document.getElementById('gameMenu').style.display = 'none'; document.getElementById('mineSetup').style.display = 'flex'; }
+        function startMinesweeperGame() {
+            let cols = parseInt(document.getElementById('mineInputCols').value) || 9; let rows = parseInt(document.getElementById('mineInputRows').value) || 9; let count = parseInt(document.getElementById('mineInputCount').value) || 10;
+            if (cols > 15) cols = 15; if (cols < 5) cols = 5; if (rows > 15) rows = 15; if (rows < 5) rows = 5;
+            let maxMines = Math.floor((cols * rows) * 0.5); if (count > maxMines) count = maxMines; if (count < 1) count = 1;
+            document.getElementById('mineInputCols').value = cols; document.getElementById('mineInputRows').value = rows; document.getElementById('mineInputCount').value = count;
+            mineCols = cols; mineRows = rows; mineCount = count;
+            document.getElementById('mineSetup').style.display = 'none'; document.getElementById('mineContainer').style.display = 'flex';
+            setupMinesweeperCore();
+        }
+        function setupMinesweeperCore() {
+            activeGameType = 'mine'; mineGameOver = false; document.getElementById('mineStatus').textContent = "상태: 게임 중"; document.getElementById('mineStatus').style.color = "#0078d4";
+            const board = document.getElementById('mineBoard'); board.innerHTML = '';
+            board.style.gridTemplateColumns = `repeat(${mineCols}, 32px)`; board.style.gridTemplateRows = `repeat(${mineRows}, 32px)`;
+            mineGrid = Array(mineRows).fill().map(() => Array(mineCols).fill(0));
+            window.addEventListener('keydown', handleGlobalSpaceRestart);
+            let placed = 0;
+            while(placed < mineCount) {
+                let r = Math.floor(Math.random()*mineRows), c = Math.floor(Math.random()*mineCols);
+                if(mineGrid[r][c] !== 'M') { mineGrid[r][c] = 'M'; placed++; }
+            }
+            for(let r=0; r<mineRows; r++) {
+                for(let c=0; c<mineCols; c++) {
+                    if(mineGrid[r][c] === 'M') continue;
+                    let cnt = 0;
+                    for(let i=-1; i<=1; i++){ for(let j=-1; j<=1; j++){ if(mineGrid[r+i]?.[c+j] === 'M') cnt++; } }
+                    mineGrid[r][c] = cnt;
+                }
+            }
+            for(let r=0; r<mineRows; r++) {
+                for(let c=0; c<mineCols; c++) {
+                    const cell = document.createElement('div'); cell.className = 'mine-cell'; cell.dataset.row = r; cell.dataset.col = c;
+                    cell.addEventListener('click', () => clickMineCell(r, c, cell));
+                    cell.addEventListener('contextmenu', (e) => { e.preventDefault(); flagMineCell(cell); });
+                    board.appendChild(cell);
+                }
+            }
+        }
+        function clickMineCell(r, c, cell) {
+            if(mineGameOver || cell.classList.contains('opened') || cell.classList.contains('flagged')) return;
+            cell.classList.add('opened');
+            if(mineGrid[r][c] === 'M') {
+                cell.textContent = '💣'; cell.style.backgroundColor = '#ff0000';
+                document.getElementById('mineStatus').textContent = "💥 지뢰 폭발! [스페이스바 재시작]"; document.getElementById('mineStatus').style.color = "#ff0000";
+                mineGameOver = true; revealAllMines(); return;
+            }
+            if(mineGrid[r][c] > 0) { cell.textContent = mineGrid[r][c]; cell.style.color = ['#0078d4', '#2ba24c', '#e60012', '#3d348b'][mineGrid[r][c]-1] || '#ff0000'; } 
+            else {
+                for(let i=-1; i<=1; i++){ for(let j=-1; j<=1; j++){ let nr = r+i, nc = c+j; let target = document.querySelector(`[data-row='${nr}'][data-col='${nc}']`); if(target && !target.classList.contains('opened')) clickMineCell(nr, nc, target); } }
+            }
+            checkMineWin();
+        }
+        function flagMineCell(cell) { if(mineGameOver || cell.classList.contains('opened')) return; cell.classList.toggle('flagged'); }
+        function revealAllMines() {
+            for(let r=0; r<mineRows; r++) {
+                for(let c=0; c<mineCols; c++) { if(mineGrid[r][c] === 'M') { let target = document.querySelector(`[data-row='${r}'][data-col='${c}']`); if(target && !target.classList.contains('opened')) { target.classList.add('opened'); target.textContent = '💣'; } } }
+            }
+        }
+        function checkMineWin() {
+            const cells = document.querySelectorAll('.mine-cell'); let openedCount = 0;
+            cells.forEach(c => { if(c.classList.contains('opened')) openedCount++; });
+            if(openedCount === (mineRows * mineCols) - mineCount) { document.getElementById('mineStatus').textContent = "🎉 승리 달성! [스페이스바 재시작]"; document.getElementById('mineStatus').style.color = "#2ba24c"; mineGameOver = true; }
+        }
+
+        /* [3] 🧱 블록 블라스트 */
+        function startBlockBlast() {
+            stopAllGames(); activeGameType = 'block'; isBBGameOver = false; bbScore = 0; selectedSlotIndex = -1; previewX = 3; previewY = 3; bbParticles = [];
+            document.getElementById('gameMenu').style.display = 'none'; document.getElementById('blockContainer').style.display = 'flex';
+            document.getElementById('blockScore').textContent = "점수: " + bbScore;
+            bbGrid = Array(8).fill().map(() => Array(8).fill(0)); fillBBInventory();
+            window.addEventListener('keydown', handleBlockBlastKey); window.addEventListener('keydown', handleGlobalSpaceRestart);
+            tickBlockBlast();
+        }
+        function fillBBInventory() {
+            bbInventory = [];
+            for (let i = 0; i < 3; i++) { let randNode = BB_ORIGINAL_SHAPES[Math.floor(Math.random() * BB_ORIGINAL_SHAPES.length)]; bbInventory.push({ matrix: randNode.mat, color: randNode.col, used: false }); }
+            for(let i=0; i<3; i++) { if(!bbInventory[i].used){ selectedSlotIndex = i; break; } }
+            updateBBDockUI();
+        }
+        function updateBBDockUI() {
+            for (let i = 0; i < 3; i++) {
+                const slotEl = document.getElementById(`bbSlot${i}`); const canvas = document.getElementById(`slotCanvas${i}`); const ctx = canvas.getContext('2d');
+                ctx.clearRect(0, 0, canvas.width, canvas.height); slotEl.classList.remove('selected');
+                if (i === selectedSlotIndex) slotEl.classList.add('selected');
+                let item = bbInventory[i];
+                if (item && !item.used) {
+                    ctx.fillStyle = item.color; let mat = item.matrix; let rLen = mat.length; let cLen = mat[0].length;
+                    let startX = (80 - cLen * 14) / 2; let startY = (80 - rLen * 14) / 2;
+                    for (let r = 0; r < rLen; r++) { for (let c = 0; c < cLen; c++) { if (mat[r][c]) ctx.fillRect(startX + c * 14, startY + r * 14, 12, 12); } }
+                } else { ctx.fillStyle = '#555'; ctx.font = '11px sans-serif'; ctx.fillText('EMPTY', 22, 45); }
+            }
+        }
+        function selectBlockSlot(idx) { if(isBBGameOver || !bbInventory[idx] || bbInventory[idx].used) return; selectedSlotIndex = idx; previewX = 3; previewY = 3; updateBBDockUI(); }
+        function handleBlockBlastKey(e) {
+            if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Enter', '1', '2', '3'].includes(e.key)) e.preventDefault();
+            if (isBBGameOver) return;
+            if (e.key === '1') selectBlockSlot(0); if (e.key === '2') selectBlockSlot(1); if (e.key === '3') selectBlockSlot(2);
+            if (selectedSlotIndex === -1) return;
+            let currentItem = bbInventory[selectedSlotIndex]; if (!currentItem || currentItem.used) return;
+            let mat = currentItem.matrix;
+            if (e.key === 'ArrowLeft') { if (previewX > 0) previewX--; }
+            if (e.key === 'ArrowRight') { if (previewX + mat[0].length < 8) previewX++; }
+            if (e.key === 'ArrowUp') { if (previewY > 0) previewY--; }
+            if (e.key === 'ArrowDown') { if (previewY + mat.length < 8) previewY++; }
+            if (e.key === 'Enter') {
+                if (canPlaceBlock(previewX, previewY, mat)) {
+                    placeBlock(previewX, previewY, currentItem); checkBlockBlastLines(); currentItem.used = true; selectedSlotIndex = -1;
+                    if (bbInventory.every(item => item.used)) { fillBBInventory(); } 
+                    else { for(let i=0; i<3; i++) { if(!bbInventory[i].used) { selectedSlotIndex = i; break; } } }
+                    previewX = 3; previewY = 3; updateBBDockUI(); checkBBGameOverConditions();
+                }
+            }
+        }
+        function canPlaceBlock(startX, startY, matrix) {
+            for (let r = 0; r < matrix.length; r++) { for (let c = 0; c < matrix[r].length; c++) { if (matrix[r][c]) { let tx = startX + c; let ty = startY + r; if (tx >= 8 || ty >= 8 || bbGrid[ty][tx] !== 0) return false; } } }
+            return true;
+        }
+        function placeBlock(startX, startY, item) {
+            let matrix = item.matrix;
+            for (let r = 0; r < matrix.length; r++) { for (let c = 0; c < matrix[r].length; c++) { if (matrix[r][c]) bbGrid[startY + r][startX + c] = item.color; } }
+            bbScore += 10; document.getElementById('blockScore').textContent = "점수: " + bbScore;
+        }
+        function checkBlockBlastLines() {
+            let rowsToRemove = []; let colsToRemove = []; let cellSize = 48; let gap = 2;
+            for (let r = 0; r < 8; r++) { if (bbGrid[r].every(cell => cell !== 0)) rowsToRemove.push(r); }
+            for (let c = 0; c < 8; c++) { let match = true; for (let r = 0; r < 8; r++) { if (bbGrid[r][c] === 0) { match = false; break; } } if (match) colsToRemove.push(c); }
+            rowsToRemove.forEach(r => { for(let c=0; c<8; c++) { createSparks((c * (cellSize+gap)) + 24, (r * (cellSize+gap)) + 24, bbGrid[r][c]); bbGrid[r][c] = 0; } });
+            colsToRemove.forEach(c => { for(let r=0; r<8; r++) { if(bbGrid[r][c] !== 0) { createSparks((c * (cellSize+gap)) + 24, (r * (cellSize+gap)) + 24, bbGrid[r][c]); } bbGrid[r][c] = 0; } });
+            if (rowsToRemove.length > 0 || colsToRemove.length > 0) { bbScore += (rowsToRemove.length + colsToRemove.length) * 100; document.getElementById('blockScore').textContent = "점수: " + bbScore; }
+        }
+        function createSparks(x, y, color) { for(let i=0; i<8; i++) { bbParticles.push({ x: x, y: y, vx: (Math.random() - 0.5) * 6, vy: (Math.random() - 0.5) * 6, alpha: 1.0, size: Math.random() * 3 + 2, color: color }); } }
+        function checkBBGameOverConditions() {
+            let playable = false;
+            for (let i = 0; i < 3; i++) {
+                if (bbInventory[i] && !bbInventory[i].used) {
+                    let mat = bbInventory[i].matrix;
+                    for (let r = 0; r < 8; r++) { for (let c = 0; c < 8; c++) { if (canPlaceBlock(c, r, mat)) { playable = true; break; } } if (playable) break; }
+                }
+                if (playable) break;
+            }
+            if (!playable) { isBBGameOver = true; document.getElementById('blockScore').textContent = `💥 공간 부족! 게임오버 (최종: ${bbScore}) [Spacebar 재시작]`; }
+        }
+        function tickBlockBlast() { if (activeGameType !== 'block') return; drawBlockBlastBoard(); blockBlastLoop = requestAnimationFrame(tickBlockBlast); }
+        function drawBlockBlastBoard() {
+            const canvas = document.getElementById('blockCanvas'); const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#151515'; ctx.fillRect(0,0,canvas.width,canvas.height);
+            let cellSize = 48; let gap = 2;
+            for (let r = 0; r < 8; r++) { for (let c = 0; c < 8; c++) { let px = c * (cellSize + gap) + 2; let py = r * (cellSize + gap) + 2; ctx.fillStyle = (bbGrid[r][c] !== 0) ? bbGrid[r][c] : '#262626'; ctx.fillRect(px, py, cellSize, cellSize); } }
+            if (selectedSlotIndex !== -1 && bbInventory[selectedSlotIndex] && !bbInventory[selectedSlotIndex].used) {
+                let item = bbInventory[selectedSlotIndex]; let mat = item.matrix; ctx.fillStyle = item.color; ctx.globalAlpha = 0.5;
+                for (let r = 0; r < mat.length; r++) { for (let c = 0; c < mat[r].length; c++) { if (mat[r][c]) { let px = (previewX + c) * (cellSize + gap) + 2; let py = (previewY + r) * (cellSize + gap) + 2; ctx.fillRect(px, py, cellSize, cellSize); } } }
+                ctx.globalAlpha = 1.0;
+            }
+            for (let i = bbParticles.length - 1; i >= 0; i--) { let p = bbParticles[i]; p.x += p.vx; p.y += p.vy; p.alpha -= 0.04; if (p.alpha <= 0) { bbParticles.splice(i, 1); continue; } ctx.fillStyle = p.color; ctx.globalAlpha = p.alpha; ctx.fillRect(p.x, p.y, p.size, p.size); }
+            ctx.globalAlpha = 1.0;
+        }
+
+        /* [4] 🐤 플래피버드 */
+        function startFlappyBirdGame() {
+            stopAllGames(); activeGameType = 'flappy'; isFlappyGameOver = false; flappyStarted = false; flappyScore = 0;
+            birdY = 200; birdVelocity = 0; birdGravity = 0.4; birdJump = -6.5; pipes = []; flappyFrame = 0;
+            document.getElementById('gameMenu').style.display = 'none'; document.getElementById('flappyContainer').style.display = 'flex';
+            document.getElementById('flappyScore').textContent = "점수: " + flappyScore;
+            window.addEventListener('keydown', handleFlappyKey); window.addEventListener('mousedown', handleFlappyMouse); window.addEventListener('keydown', handleGlobalSpaceRestart);
+            tickFlappyBird();
+        }
+        function handleFlappyKey(e) {
+            if (e.key === ' ' || e.code === 'Space') { e.preventDefault(); if (isFlappyGameOver) return; if (!flappyStarted) flappyStarted = true; birdVelocity = birdJump; }
+        }
+        function handleFlappyMouse(e) {
+            if (isFlappyGameOver) return;
+            if(document.getElementById('flappyContainer').style.display === 'flex') { if (!flappyStarted) flappyStarted = true; birdVelocity = birdJump; }
+        }
+        function tickFlappyBird() { if (activeGameType !== 'flappy') return; updateFlappyLogic(); drawFlappyScene(); flappyBirdLoop = requestAnimationFrame(tickFlappyBird); }
+        function updateFlappyLogic() {
+            if (!flappyStarted || isFlappyGameOver) return;
+            flappyFrame++; birdVelocity += birdGravity; birdY += birdVelocity;
+            if (birdY < 0) { birdY = 0; birdVelocity = 0; }
+            if (birdY + 14 > 400) { triggerFlappyGameOver(); }
+            if (flappyFrame % 110 === 0) {
+                let gapHeight = 110; let minTop = 40; let maxTop = 400 - gapHeight - 40;
+                let topPipeHeight = Math.floor(Math.random() * (maxTop - minTop + 1)) + minTop;
+                pipes.push({ x: 400, top: topPipeHeight, bottom: 400 - topPipeHeight - gapHeight, passed: false });
+            }
+            for (let i = pipes.length - 1; i >= 0; i--) {
+                let p = pipes[i]; p.x -= 2;
+                if (p.x < 50 + 16 && p.x + 45 > 50) { if (birdY < p.top || birdY + 14 > 400 - p.bottom) { triggerFlappyGameOver(); } }
+                if (!p.passed && p.x + 45 < 50) { flappyScore++; document.getElementById('flappyScore').textContent = "점수: " + flappyScore; p.passed = true; }
+                if (p.x + 45 < 0) { pipes.splice(i, 1); }
+            }
+        }
+        function triggerFlappyGameOver() { isFlappyGameOver = true; document.getElementById('flappyScore').textContent = `💥 추락! 게임오버 (최종: ${flappyScore}) [Spacebar 재시작]`; }
+        function drawFlappyScene() {
+            const canvas = document.getElementById('flappyCanvas'); const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#70c5ce'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = '#73c739';
+            pipes.forEach(p => {
+                ctx.fillRect(p.x, 0, 45, p.top); ctx.strokeStyle = '#558e26'; ctx.lineWidth = 3; ctx.strokeRect(p.x, 0, 45, p.top);
+                ctx.fillRect(p.x, 400 - p.bottom, 45, p.bottom); ctx.strokeRect(p.x, 400 - p.bottom, 45, p.bottom);
+            });
+            ctx.fillStyle = '#f7b801'; ctx.beginPath(); ctx.arc(50, birdY + 7, 10, 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = '#000'; ctx.lineWidth = 2; ctx.stroke();
+            ctx.fillStyle = '#ff7a00'; ctx.beginPath(); ctx.moveTo(58, birdY + 4); ctx.lineTo(68, birdY + 7); ctx.lineTo(58, birdY + 10); ctx.fill();
+            if (!flappyStarted && !isFlappyGameOver) {
+                ctx.fillStyle = 'rgba(0,0,0,0.4)'; ctx.fillRect(0, 0, 400, 400); ctx.fillStyle = '#ffffff'; ctx.font = 'bold 16px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('액션을 시작하면 이륙합니다!', 200, 190);
+                ctx.font = '13px sans-serif'; ctx.fillText('(키보드 Spacebar 또는 화면 마우스 클릭)', 200, 220);
+            }
+        }
+    </script>
+</body>
+</html>
